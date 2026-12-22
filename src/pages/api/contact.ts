@@ -1,7 +1,13 @@
 import type { APIRoute } from "astro"
+import { env as cfEnv } from "cloudflare:workers"
 import { Resend } from "resend"
 
 export const prerender = false
+
+function getEnvVar(key: string): string | undefined {
+  const runtimeEnv = (cfEnv ?? {}) as Record<string, string | undefined>
+  return runtimeEnv[key] || process.env[key] || (import.meta.env as Record<string, string | undefined>)[key]
+}
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -24,25 +30,22 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
-    const apiKey = import.meta.env.RESEND_API_KEY || process.env.RESEND_API_KEY
+    const apiKey = getEnvVar("RESEND_API_KEY")
 
-    // If API key is not configured yet, return a clear guidance message
     if (!apiKey) {
-      console.warn("RESEND_API_KEY no está configurada en las variables de entorno.")
+      console.error("RESEND_API_KEY no está configurada en las variables de entorno.")
       return new Response(
         JSON.stringify({
-          success: true,
-          simulated: true,
-          message: "Mensaje recibido correctamente en modo desarrollo.",
+          error: "El formulario no está disponible temporalmente. Escríbeme directo a contactorogeris@gmail.com.",
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        { status: 503, headers: { "Content-Type": "application/json" } }
       )
     }
 
     const resend = new Resend(apiKey)
 
-    const recipientEmail = import.meta.env.CONTACT_RECEIVER_EMAIL || process.env.CONTACT_RECEIVER_EMAIL || "contactorogeris@gmail.com"
-    const senderEmail = import.meta.env.CONTACT_SENDER_EMAIL || process.env.CONTACT_SENDER_EMAIL || "contacto@webcoresys.com"
+    const recipientEmail = getEnvVar("CONTACT_RECEIVER_EMAIL") || "contactorogeris@gmail.com"
+    const senderEmail = getEnvVar("CONTACT_SENDER_EMAIL") || "contacto@webcoresys.com"
 
     const escapeHtml = (value: unknown) =>
       String(value ?? "")
