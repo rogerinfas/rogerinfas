@@ -15,8 +15,10 @@ export interface Project {
   /** Qué es, en una línea corta. */
   subtitle: string
   bgImage: string
-  /** Captura real del sistema. */
+  /** Captura principal del sistema. */
   posterImage: string
+  /** Vistas adicionales opcionales dentro del visor del proyecto. */
+  gallery?: { src: string; caption: string }[]
   description: string
   tags?: string[]
   githubUrl?: string
@@ -58,6 +60,11 @@ export const projects: Project[] = [
     subtitle: "ERP y operación integral para agencias de turismo",
     bgImage: "/images/project_5.png",
     posterImage: "/images/projects/tourism-hub.webp",
+    gallery: [
+      { src: "/images/projects/tourism-hub.webp", caption: "App Launcher" },
+      { src: "/images/projects/tourism-hub-dashboard.webp", caption: "Dashboard Comercial" },
+      { src: "/images/projects/tourism-hub-module.webp", caption: "Catálogo de Tours" },
+    ],
     description:
       "Una agencia cotiza, reserva proveedores, sale con el grupo y al final tiene que cuadrar cuánto costó todo. Tourism Hub cubre ese ciclo: itinerarios editables, tarifarios, salidas con manifiesto, cobros multimoneda, liquidación por reserva y asistente conversacional IA con Gemini. Backend en .NET bajo Clean Architecture, DDD, patrón Outbox, un esquema PostgreSQL por módulo y notificaciones con SignalR.",
     tags: [".NET", "C#", "Entity Framework", "PostgreSQL", "SignalR", "Next.js", "Gemini AI"],
@@ -74,8 +81,13 @@ export const projects: Project[] = [
     title: "Suyu",
     year: "2026",
     subtitle: "Plataforma SaaS comercial y POS con soporte offline",
-    bgImage: "/images/project_1.png",
+    bgImage: "/images/project_7.webp",
     posterImage: "/images/projects/suyu.webp",
+    gallery: [
+      { src: "/images/projects/suyu.webp", caption: "App Launcher" },
+      { src: "/images/projects/suyu-pos.webp", caption: "Punto de Venta (POS)" },
+      { src: "/images/projects/suyu-inventory.webp", caption: "Inventario & Almacenes" },
+    ],
     description:
       "ERP comercial multiempresa diseñado para puntos de venta, control de caja y turnos, kárdex de inventario por almacén, catálogo con IGV y sincronización offline idempotente sobre IndexedDB. Construido como Monolito Modular en Java 21 con Spring Boot y Spring Modulith, migraciones Flyway y PWA reactiva en Angular 19 con Signals.",
     tags: ["Java 21", "Spring Boot", "Spring Modulith", "Angular 19", "PostgreSQL", "Flyway", "Docker"],
@@ -89,6 +101,10 @@ export const projects: Project[] = [
     subtitle: "ERP multiempresa para talleres de confección textil",
     bgImage: "/images/project_4.png",
     posterImage: "/images/projects/warpweft.webp",
+    gallery: [
+      { src: "/images/projects/warpweft.webp", caption: "Panel ERP Textil" },
+      { src: "/images/projects/warpweft-login.webp", caption: "Acceso Corporativo" },
+    ],
     description:
       "Pensado para talleres que hoy llevan cotizaciones, medidas y planillas en Excel. Cubre el flujo completo: cotización con PDF/Excel, orden de pedido, asignación a talleres, avance por trabajador, pago semanal y balance mensual. Backend en NestJS con Clean Architecture, DDD/CQRS, permisos RBAC y auditoría, con panel en Next.js.",
     tags: ["NestJS", "TypeScript", "Next.js", "PostgreSQL", "Prisma", "DDD / CQRS", "Docker"],
@@ -100,8 +116,12 @@ export const projects: Project[] = [
     title: "KipuRest",
     year: "2026",
     subtitle: "Monitor gastronómico en vivo con visión artificial YOLO",
-    bgImage: "/images/project_3.png",
+    bgImage: "/images/project_8.webp",
     posterImage: "/images/projects/kipurest.webp",
+    gallery: [
+      { src: "/images/projects/kipurest.webp", caption: "Live Vision IA" },
+      { src: "/images/projects/kipurest-calibrar.webp", caption: "Calibración de mesas" },
+    ],
     description:
       "Mide en tiempo real los tiempos de atención y rotación de mesas en restaurantes sin marcación manual y sin almacenar rostros. Analiza el salón en vivo con Python, FastAPI, Ultralytics YOLO y OpenCV sobre zonas calibrables, transmitiendo cronómetros, alertas de demora y sugerencias operativas por WebSockets a un panel en React.",
     tags: ["Python", "FastAPI", "Ultralytics YOLO", "OpenCV", "WebSockets", "React", "Tailwind CSS"],
@@ -114,8 +134,12 @@ export const projects: Project[] = [
     title: "AgroRover",
     year: "2026",
     subtitle: "Rover agrícola con gemelo digital en tiempo real en el Edge",
-    bgImage: "/images/project_2.png",
+    bgImage: "/images/project_9.webp",
     posterImage: "/images/projects/agrorover.webp",
+    gallery: [
+      { src: "/images/projects/agrorover.webp", caption: "Gemelo Digital 2D" },
+      { src: "/images/projects/agrorover-hardware.webp", caption: "Prototipo físico ESP32" },
+    ],
     description:
       "Sistema IoT Edge-Cloud para monitoreo y mapeo edáfico en campo. El firmware en C++ sobre ESP32 captura telemetría y odometría y la sincroniza en vivo con un gemelo digital serverless desplegado en Cloudflare Workers, Durable Objects (WebSockets) y base de datos Cloudflare D1.",
     tags: ["C++ (ESP32)", "Cloudflare Workers", "Durable Objects", "WebSockets", "Cloudflare D1", "TypeScript"],
@@ -131,6 +155,10 @@ export const projects: Project[] = [
     subtitle: "Base multi-tenant para productos SaaS B2B",
     bgImage: "/images/project_1.png",
     posterImage: "/images/projects/saas-core.webp",
+    gallery: [
+      { src: "/images/projects/saas-core.webp", caption: "Panel Multi-tenant" },
+      { src: "/images/projects/saas-core-landing.webp", caption: "Planes & Facturación" },
+    ],
     description:
       "Lo que todo SaaS necesita y nadie quiere rehacer: organizaciones, usuarios, roles y permisos (RBAC), invitaciones, auditoría, planes con límites y pasarela de cobro con Culqi. Diseñado bajo Clean Architecture y CQRS para acelerar el lanzamiento de nuevos productos.",
     tags: ["NestJS", "Node.js", "Next.js", "PostgreSQL", "Prisma", "Multi-tenant"],
@@ -144,6 +172,11 @@ export const projects: Project[] = [
     subtitle: "Monitoreo y optimización GPS de transporte público",
     bgImage: "/images/project_2.png",
     posterImage: "/images/projects/transigo.webp",
+    gallery: [
+      { src: "/images/projects/transigo.webp", caption: "Mapa GPS en vivo" },
+      { src: "/images/projects/transigo-landing.webp", caption: "Portal SIT Arequipa" },
+      { src: "/images/projects/transigo-login.webp", caption: "Acceso Operadores" },
+    ],
     description:
       "Mapa en vivo de unidades de transporte en Arequipa desarrollado como proyecto de investigación. Cada unidad publica su telemetría por WebSockets para estimar tiempos de arribo por paradero, integrando editor de rutas sobre OpenStreetMap con trazado vial OSRM.",
     tags: ["NestJS", "Node.js", "WebSockets", "Next.js", "OpenStreetMap", "OSRM"],
@@ -158,6 +191,11 @@ export const projects: Project[] = [
     subtitle: "Plataforma SaaS de reservas para complejos deportivos",
     bgImage: "/images/project_3.png",
     posterImage: "/images/projects/misti.webp",
+    gallery: [
+      { src: "/images/projects/misti.webp", caption: "Agenda de Canchas" },
+      { src: "/images/projects/misti-login.webp", caption: "Acceso Complejo" },
+      { src: "/images/projects/misti-register.webp", caption: "Registro de Clientes" },
+    ],
     description:
       "Sedes, canchas, horarios, tarifas, bloqueos, reservas y pagos en un solo panel, con una agenda diaria por cancha para visualizar disponibilidad al instante. Contenerizado con Docker y proxy inverso Traefik.",
     tags: ["NestJS", "Next.js", "PostgreSQL", "Prisma", "Docker", "Traefik"],
@@ -172,6 +210,11 @@ export const projects: Project[] = [
     subtitle: "Gestión académica y administrativa para colegio en Arequipa",
     bgImage: "/images/project_6.png",
     posterImage: "/images/projects/school-admin.webp",
+    gallery: [
+      { src: "/images/projects/school-admin.webp", caption: "Panel Académico" },
+      { src: "/images/projects/school-admin-admission.webp", caption: "Admisión Kanban" },
+      { src: "/images/projects/school-admin-treasury.webp", caption: "Tesorería & Cobranzas" },
+    ],
     description:
       "Desarrollado para un colegio real como cliente. Incluye admisión con tablero kanban de postulantes, matrícula con expediente familiar, horarios y carga docente, asistencia del personal por reconocimiento facial y módulo de cobranzas.",
     tags: ["NestJS", "Next.js", "PostgreSQL", "Prisma", "Docker"],

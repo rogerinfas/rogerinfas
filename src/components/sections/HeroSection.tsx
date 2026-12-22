@@ -45,7 +45,7 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
   }, [currentSlide, paused, reducedMotion])
 
   const activeProject = projects[currentSlide]
-  const parallaxY = reducedMotion ? 0 : Math.min(scrollY, typeof window !== "undefined" ? window.innerHeight : 800) * 0.12
+  const parallaxY = reducedMotion ? 0 : Math.min(scrollY, typeof window !== "undefined" ? window.innerHeight : 800) * 0.05
 
   return (
     <section
@@ -61,11 +61,11 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
       className="relative h-svh min-h-[640px] w-full flex flex-col justify-between overflow-hidden"
     >
       
-      {/* Background Images with Parallax Motion (estático con reduced-motion) */}
+      {/* Background Images with subtle Parallax Motion (1:1 native resolution, sin scale blur) */}
       <div
-        className="absolute -inset-y-[12%] inset-x-0 z-0 will-change-transform pointer-events-none"
+        className="absolute -inset-y-[4%] inset-x-0 z-0 pointer-events-none"
         style={{
-          transform: `translate3d(0, ${parallaxY}px, 0) scale(1.06)`,
+          transform: `translate3d(0, ${parallaxY}px, 0)`,
         }}
       >
         {projects.map((proj, idx) => (
@@ -79,16 +79,17 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
             <img
               src={proj.bgImage}
               alt=""
-              fetchPriority={idx === 0 ? "high" : "low"}
-              loading={idx === 0 ? "eager" : "lazy"}
+              fetchPriority={idx === 0 ? "high" : "auto"}
+              loading={idx <= 2 ? "eager" : "lazy"}
               decoding="async"
-              className="w-full h-full object-cover object-center brightness-[0.82] contrast-[1.04]"
+              className="w-full h-full object-cover object-center"
             />
           </div>
         ))}
       </div>
 
       {/* Vignette & Gradient Overlays for Legibility */}
+      <div className="absolute inset-0 bg-black/20 pointer-events-none z-15" />
       <div className="absolute inset-0 bg-radial from-transparent via-black/20 to-black/75 pointer-events-none z-15" />
       <div className="absolute top-0 inset-x-0 h-44 bg-gradient-to-b from-black/80 via-black/35 to-transparent pointer-events-none z-15" />
       <div className="absolute bottom-0 inset-x-0 h-52 bg-gradient-to-t from-black/85 via-black/45 to-transparent pointer-events-none z-15" />

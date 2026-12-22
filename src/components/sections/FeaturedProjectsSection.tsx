@@ -80,6 +80,7 @@ function StatusChip({ project }: { project: Project }) {
 export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
   const [filter, setFilter] = useState<Filter>("all")
   const [activeId, setActiveId] = useState<string>(projects[0].id)
+  const [shotIndex, setShotIndex] = useState(0)
   const [lightbox, setLightbox] = useState<Project | null>(null)
   const [tilt, setTilt] = useState({ x: 0, y: 0 })
   const [reducedMotion, setReducedMotion] = useState(false)
@@ -92,6 +93,15 @@ export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
   )
   const index = Math.max(0, list.findIndex((p) => p.id === activeId))
   const active = list[index] ?? list[0]
+  const shots = useMemo(
+    () => (active.gallery?.length ? active.gallery : [{ src: active.posterImage, caption: "Vista principal" }]),
+    [active]
+  )
+  const currentShot = shots[shotIndex] ?? shots[0]
+
+  useEffect(() => {
+    setShotIndex(0)
+  }, [active.id])
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -377,17 +387,46 @@ export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
                   type="button"
                   onClick={() => setLightbox(active)}
                   className="relative block aspect-[16/10] w-full cursor-zoom-in overflow-hidden bg-black"
-                  aria-label={`Ver ${active.title} en pantalla completa`}
+                  aria-label={`Ver ${active.title} (${currentShot.caption}) en pantalla completa`}
                 >
                   <img
-                    key={active.id}
-                    src={active.posterImage}
-                    alt={`Captura real de ${active.title}`}
+                    key={`${active.id}-${currentShot.src}`}
+                    src={currentShot.src}
+                    alt={`Captura real de ${active.title} — ${currentShot.caption}`}
                     className="h-full w-full object-cover object-top transition-transform duration-700 group-hover/stage:scale-[1.02]"
-                    style={{ animation: reducedMotion ? undefined : `stageReveal 800ms ${EASE}` }}
+                    style={{ animation: reducedMotion ? undefined : `stageReveal 700ms ${EASE}` }}
                   />
-                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover/stage:opacity-100" />
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover/stage:opacity-100" />
                 </button>
+
+                {shots.length > 1 && (
+                  <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#111112] px-3 py-2">
+                    <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto" role="tablist" aria-label={`Vistas de ${active.title}`}>
+                      {shots.map((shot, sIdx) => {
+                        const isCurrent = sIdx === shotIndex
+                        return (
+                          <button
+                            key={shot.src}
+                            type="button"
+                            role="tab"
+                            aria-selected={isCurrent}
+                            onClick={() => setShotIndex(sIdx)}
+                            className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-wide transition-all cursor-pointer ${
+                              isCurrent
+                                ? "bg-white text-black font-semibold"
+                                : "border border-white/10 bg-white/[0.03] text-white/60 hover:border-white/25 hover:text-white"
+                            }`}
+                          >
+                            {shot.caption}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] tabular-nums text-white/40">
+                      {shotIndex + 1}/{shots.length}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -493,12 +532,30 @@ export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
               </div>
             </div>
 
-            <div className="flex items-center justify-center overflow-auto bg-black/50 p-2 sm:p-4">
+            <div className="flex flex-col items-center justify-center gap-3 overflow-auto bg-black/50 p-2 sm:p-4">
               <img
-                src={lightbox.posterImage}
+                src={(lightbox.gallery?.[shotIndex] ?? { src: lightbox.posterImage }).src}
                 alt={`Captura completa de ${lightbox.title}`}
-                className="max-h-[62vh] w-auto rounded-lg object-contain shadow-xl"
+                className="max-h-[60vh] w-auto rounded-lg object-contain shadow-xl"
               />
+              {lightbox.gallery && lightbox.gallery.length > 1 && (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {lightbox.gallery.map((shot, sIdx) => (
+                    <button
+                      key={shot.src}
+                      type="button"
+                      onClick={() => setShotIndex(sIdx)}
+                      className={`rounded-full px-3 py-1 font-mono text-[11px] transition-all cursor-pointer ${
+                        sIdx === shotIndex
+                          ? "bg-white text-black font-semibold"
+                          : "border border-white/15 bg-white/[0.04] text-white/65 hover:border-white/35 hover:text-white"
+                      }`}
+                    >
+                      {shot.caption}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="grid gap-4 border-t border-white/10 bg-white/[0.02] px-5 py-4 md:grid-cols-12">
