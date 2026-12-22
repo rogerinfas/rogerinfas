@@ -117,12 +117,12 @@ export function IntroSection({ scrollY }: IntroSectionProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 pt-8 border-t border-black/15 text-base sm:text-lg font-light leading-relaxed text-black/80">
           <Reveal delay={100}>
             <p>
-              Soy Roger Infa Sanchez, Full-Stack Developer con una pasión profunda por la arquitectura backend, las APIs escalables y el rendimiento de sistemas.
+              Soy Roger Infa Sánchez, Software Engineer especializado en arquitectura backend, sistemas empresariales (ERP/SaaS), integraciones críticas y facturación electrónica SUNAT.
             </p>
           </Reveal>
           <Reveal delay={200}>
             <p>
-              Construyo aplicaciones web completas de extremo a extremo con frontends modernos en Next.js y React, pero disfruto más diseñando flujos de servidor resilientes, esquemas de base de datos (PostgreSQL) e infraestructura en la nube.
+              Desarrollo soluciones de extremo a extremo combinando backends modulares en C# (.NET / Entity Framework), Node.js (NestJS), Python (FastAPI / Odoo ERP) y Java (Spring Boot) con interfaces modernas en Angular, React y Next.js sobre PostgreSQL y Docker.
             </p>
           </Reveal>
         </div>
