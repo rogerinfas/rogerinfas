@@ -36,6 +36,9 @@ export function FooterSection({ onNavigate }: FooterSectionProps) {
               <a href="mailto:contactorogeris@gmail.com" className="link-underline inline-block hover:text-white transition-colors truncate">
                 contactorogeris@gmail.com
               </a>
+              <a href="https://linkedin.com/in/roger-infa-sanchez" target="_blank" rel="noreferrer" className="link-underline inline-block hover:text-white transition-colors">
+                LinkedIn /roger-infa-sanchez ↗
+              </a>
               <a href="https://github.com/rogerinfas" target="_blank" rel="noreferrer" className="link-underline inline-block hover:text-white transition-colors">
                 GitHub @rogerinfas ↗
               </a>
@@ -56,9 +59,9 @@ export function FooterSection({ onNavigate }: FooterSectionProps) {
           <div>
             <p className="uppercase text-white/40 mb-3">Ubicación y Hora</p>
             <div className="space-y-1 text-white/80">
-              <p>Dev Full-Stack (Especialista Backend)</p>
+              <p>Software Engineer · Backend &amp; Full-Stack</p>
               <p className="text-white font-semibold">{timeString || "00:00:00 UTC"}</p>
-              <p className="text-white/50">Remoto / Todo el mundo</p>
+              <p className="text-white/50">Arequipa, Perú · Remoto / Híbrido / Presencial</p>
             </div>
           </div>
 

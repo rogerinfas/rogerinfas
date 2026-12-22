@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 
 interface HeaderProps {
   menuOpen: boolean
@@ -8,14 +8,12 @@ interface HeaderProps {
 
 export function Header({ menuOpen, onMenuOpen, onContactClick }: HeaderProps) {
   const [isDarkSection, setIsDarkSection] = useState(true)
+  const headerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     const handleScroll = () => {
-      // Header sits around 40px - 60px from top of window.
-      // Las secciones oscuras se marcan con data-theme="dark" en su propio
-      // componente, así el logo/botones siempre contrastan (4.5:1) sin
-      // depender de IDs fijos que se rompen con cada rediseño.
-      const headerY = 60
+      const headerRect = headerRef.current?.getBoundingClientRect()
+      const headerY = headerRect ? headerRect.top + headerRect.height / 2 : 56
       const darkSections = document.querySelectorAll('[data-theme="dark"]')
       let dark = false
       darkSections.forEach((sec) => {
@@ -28,16 +26,18 @@ export function Header({ menuOpen, onMenuOpen, onContactClick }: HeaderProps) {
     }
 
     handleScroll()
-    window.addEventListener("scroll", handleScroll, { passive: true })
+    const raf = window.requestAnimationFrame(handleScroll)
+    window.addEventListener("scroll", handleScroll, { passive: true, capture: true })
     window.addEventListener("resize", handleScroll)
     return () => {
-      window.removeEventListener("scroll", handleScroll)
+      window.cancelAnimationFrame(raf)
+      window.removeEventListener("scroll", handleScroll, true)
       window.removeEventListener("resize", handleScroll)
     }
   }, [])
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 p-6 sm:p-10 lg:p-12 flex items-center justify-between gap-4 pointer-events-none">
+    <header ref={headerRef} className="fixed top-0 inset-x-0 z-40 p-6 sm:p-10 lg:p-12 flex items-center justify-between gap-4 pointer-events-none">
       {/* Logo - Roger Infa Monogram Logo */}
       <a
         href="/"

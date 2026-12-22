@@ -123,7 +123,7 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
         <footer className="grid grid-cols-1 md:grid-cols-12 items-end gap-6 w-full pt-4">
           <div className="md:col-span-8 lg:col-span-7">
             <p className="mb-3 text-[11px] font-mono uppercase tracking-[0.28em] text-white/75">
-              Full-Stack Developer · Backend Focus
+              Software Engineer · Backend &amp; Full-Stack (.NET · Node.js · Python · Java)
             </p>
             <h1 className="mb-4 max-w-3xl text-4xl font-heading font-semibold leading-[1.04] tracking-tight text-white sm:text-5xl lg:text-6xl text-balance">
               Construyo sistemas digitales que funcionan en el mundo real.
@@ -158,7 +158,7 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
                       e.stopPropagation()
                       setCurrentSlide(idx)
                     }}
-                    className="flex size-8 items-center justify-center cursor-pointer rounded-full"
+                    className="flex size-6 items-center justify-center cursor-pointer rounded-full"
                     aria-label={`Ir al proyecto ${idx + 1} de ${projects.length}`}
                   >
                     <span

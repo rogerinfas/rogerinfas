@@ -1,11 +1,30 @@
-import { useState, useEffect } from "react"
-import { ArrowUpRight, Check, Copy, KeyRound, Plus, Minus, Maximize2, X } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, KeyRound, Maximize2, X } from "lucide-react"
 import { toast } from "sonner"
-import { projects, type Project } from "@/lib/data"
+import { projects, projectCategories, type Project, type ProjectCategory } from "@/lib/data"
 import { Reveal } from "@/components/Reveal"
 
 interface FeaturedProjectsSectionProps {
   scrollY: number
+}
+
+type Filter = "all" | ProjectCategory
+
+const EASE = "cubic-bezier(0.16,1,0.3,1)"
+const pad = (n: number) => String(n).padStart(2, "0")
+
+function frameLabel(p: Project) {
+  if (p.liveUrl) return new URL(p.liveUrl).host
+  if (p.githubUrl) return p.githubUrl.replace("https://", "")
+  return `${p.id} · repositorio privado`
+}
+
+function GithubIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg className={`fill-current ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+    </svg>
+  )
 }
 
 function CopyField({ label, value }: { label: string; value: string }) {
@@ -27,359 +46,446 @@ function CopyField({ label, value }: { label: string; value: string }) {
     <button
       type="button"
       onClick={copy}
-      className="flex w-full items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-left font-mono text-xs transition-colors duration-200 hover:border-white/25 hover:bg-white/[0.08] cursor-pointer"
+      className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-left font-mono transition-colors duration-200 hover:border-white/25 hover:bg-white/[0.08] cursor-pointer"
       aria-label={`Copiar ${label.toLowerCase()}`}
     >
       <span className="min-w-0">
-        <span className="block text-[10px] uppercase tracking-wider text-white/40">{label}</span>
-        <span className="block truncate text-white/90">{value}</span>
+        <span className="block text-[9px] uppercase tracking-wider text-white/40">{label}</span>
+        <span className="block truncate text-[11px] text-white/90">{value}</span>
       </span>
       {copied ? (
-        <Check className="size-3.5 shrink-0 text-[#E54838]" aria-hidden="true" />
+        <Check className="size-3 shrink-0 text-[#E54838]" aria-hidden="true" />
       ) : (
-        <Copy className="size-3.5 shrink-0 text-white/40 transition-colors hover:text-white" aria-hidden="true" />
+        <Copy className="size-3 shrink-0 text-white/40" aria-hidden="true" />
       )}
     </button>
   )
 }
 
-export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
-  // Por defecto el primer proyecto viene expandido
-  const [expandedId, setExpandedId] = useState<string | null>(projects[0]?.id ?? null)
-  // Hover preview para desktop
-  const [hoveredIndex, setHoveredIndex] = useState<number>(0)
-  // Estado para el modal lightbox de captura ampliada
-  const [lightboxProject, setLightboxProject] = useState<Project | null>(null)
+function StatusChip({ project }: { project: Project }) {
+  const live = Boolean(project.liveUrl)
+  const label = live ? "Demo en vivo" : project.githubUrl ? "Código abierto" : "Repositorio privado"
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/70">
+      <span
+        aria-hidden="true"
+        className={`size-1.5 rounded-full ${live ? "bg-[#E54838]" : "bg-white/40"}`}
+        style={live ? { animation: "servicesDot 1.15s ease-in-out infinite" } : undefined}
+      />
+      {label}
+    </span>
+  )
+}
 
-  // Cerrar lightbox con tecla Escape
+export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
+  const [filter, setFilter] = useState<Filter>("all")
+  const [activeId, setActiveId] = useState<string>(projects[0].id)
+  const [lightbox, setLightbox] = useState<Project | null>(null)
+  const [tilt, setTilt] = useState({ x: 0, y: 0 })
+  const [reducedMotion, setReducedMotion] = useState(false)
+  const stripRef = useRef<HTMLDivElement | null>(null)
+  const touchX = useRef<number | null>(null)
+
+  const list = useMemo(
+    () => (filter === "all" ? projects : projects.filter((p) => p.category === filter)),
+    [filter]
+  )
+  const index = Math.max(0, list.findIndex((p) => p.id === activeId))
+  const active = list[index] ?? list[0]
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxProject(null)
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+    setReducedMotion(mq.matches)
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
+    mq.addEventListener("change", onChange)
+    return () => mq.removeEventListener("change", onChange)
+  }, [])
+
+  // Si el filtro deja fuera al proyecto activo, saltar al primero de la lista
+  useEffect(() => {
+    if (!list.some((p) => p.id === activeId)) setActiveId(list[0].id)
+  }, [list, activeId])
+
+  const go = useCallback(
+    (dir: 1 | -1) => {
+      const next = list[(index + dir + list.length) % list.length]
+      setActiveId(next.id)
+    },
+    [list, index]
+  )
+
+  // Mantener visible la miniatura activa en el filmstrip (móvil)
+  useEffect(() => {
+    const strip = stripRef.current
+    if (!strip) return
+    const el = strip.querySelector<HTMLElement>(`[data-id="${active.id}"]`)
+    if (!el) return
+    const left = el.offsetLeft - strip.clientWidth / 2 + el.clientWidth / 2
+    strip.scrollTo({ left, behavior: reducedMotion ? "auto" : "smooth" })
+  }, [active.id, reducedMotion])
+
+  // Lightbox: Escape cierra, flechas navegan, bloquea scroll del fondo
+  useEffect(() => {
+    if (!lightbox) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null)
     }
-    if (lightboxProject) {
-      document.body.style.overflow = "hidden"
-      window.addEventListener("keydown", handleKeyDown)
-    } else {
-      document.body.style.overflow = ""
-    }
+    document.body.style.overflow = "hidden"
+    window.addEventListener("keydown", onKey)
     return () => {
       document.body.style.overflow = ""
-      window.removeEventListener("keydown", handleKeyDown)
+      window.removeEventListener("keydown", onKey)
     }
-  }, [lightboxProject])
+  }, [lightbox])
 
-  const toggleExpand = (id: string, index: number) => {
-    setExpandedId((prev) => (prev === id ? null : id))
-    setHoveredIndex(index)
+  const onStageMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reducedMotion) return
+    const r = e.currentTarget.getBoundingClientRect()
+    const px = (e.clientX - r.left) / r.width - 0.5
+    const py = (e.clientY - r.top) / r.height - 0.5
+    setTilt({ x: -py * 5, y: px * 7 })
   }
 
-  const activeHoverProject = projects[hoveredIndex] ?? projects[0]
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (lightbox) return
+    if (e.key === "ArrowRight") {
+      e.preventDefault()
+      go(1)
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault()
+      go(-1)
+    }
+  }
+
+  const filters: { id: Filter; label: string }[] = [{ id: "all", label: "Todos" }, ...projectCategories]
 
   return (
     <section
       id="work"
       data-theme="dark"
       aria-labelledby="work-title"
-      className="relative overflow-hidden bg-[#0D0D0E] px-6 py-24 text-white sm:px-12 md:px-16 md:py-32"
+      onKeyDown={onKeyDown}
+      className="relative overflow-hidden bg-[#0D0D0E] px-6 py-20 text-white sm:px-12 md:px-16 md:py-24"
     >
+      {/* Glow ambiental muy sutil detrás del escenario */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[-10%] top-1/3 size-[620px] rounded-full bg-[#E54838]/[0.07] blur-[140px]"
+      />
+
       <div className="relative mx-auto max-w-6xl">
-        {/* Cabecera sobria y profesional */}
-        <div className="mb-14 border-b border-white/10 pb-8 sm:flex sm:items-end sm:justify-between">
+        {/* Cabecera: título a la izquierda, filtros + navegación a la derecha */}
+        <div className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-6 lg:flex-row lg:items-end lg:justify-between">
           <Reveal variant="left">
             <p className="mb-2 flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-white/50">
               <span className="inline-block size-1.5 rounded-full bg-[#E54838]" aria-hidden="true" />
               Proyectos seleccionados
             </p>
             <h3 id="work-title" className="text-3xl font-heading font-semibold tracking-tight sm:text-4xl lg:text-5xl">
-              Sistemas en producción y código real
+              Arquitectura empresarial y código real
             </h3>
           </Reveal>
-          <Reveal delay={100} variant="right">
-            <p className="mt-4 font-mono text-xs uppercase tracking-wider text-white/40 sm:mt-0">
-              {projects.length} casos · clic en la captura para ampliar
-            </p>
+
+          <Reveal delay={100} variant="right" className="flex flex-wrap items-center gap-3">
+            <div role="tablist" aria-label="Filtrar proyectos" className="inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1">
+              {filters.map((f) => (
+                <button
+                  key={f.id}
+                  role="tab"
+                  aria-selected={filter === f.id}
+                  onClick={() => setFilter(f.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium tracking-tight transition-all duration-300 cursor-pointer ${
+                    filter === f.id ? "bg-white text-black" : "text-white/55 hover:text-white"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs tabular-nums text-white/45" aria-live="polite">
+                <span className="text-white">{pad(index + 1)}</span> / {pad(list.length)}
+              </span>
+              <button
+                type="button"
+                onClick={() => go(-1)}
+                aria-label="Proyecto anterior"
+                className="flex size-9 items-center justify-center rounded-full border border-white/15 text-white/70 transition-colors hover:border-white hover:bg-white hover:text-black cursor-pointer"
+              >
+                <ArrowLeft className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => go(1)}
+                aria-label="Proyecto siguiente"
+                className="flex size-9 items-center justify-center rounded-full border border-white/15 text-white/70 transition-colors hover:border-white hover:bg-white hover:text-black cursor-pointer"
+              >
+                <ArrowRight className="size-4" />
+              </button>
+            </div>
           </Reveal>
         </div>
 
-        {/* Layout en 2 columnas: Lista Editorial a la izquierda, Preview sticky interactiva a la derecha */}
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
-          {/* Columna Izquierda: Filas editoriales interactivas */}
-          <div className="space-y-0 lg:col-span-7 divide-y divide-white/10 border-y border-white/10">
-            {projects.map((project: Project, index: number) => {
-              const isExpanded = expandedId === project.id
-
-              return (
-                <div
-                  key={project.id}
-                  onMouseEnter={() => setHoveredIndex(index)}
-                  className={`group transition-colors duration-200 ${
-                    isExpanded ? "bg-white/[0.02]" : "hover:bg-white/[0.015]"
-                  }`}
-                >
-                  {/* Fila principal clicable */}
-                  <button
-                    type="button"
-                    onClick={() => toggleExpand(project.id, index)}
-                    className="flex w-full items-start justify-between gap-4 py-6 text-left cursor-pointer transition-transform"
-                    aria-expanded={isExpanded}
-                    aria-controls={`project-detail-${project.id}`}
-                  >
-                    <div className="flex items-start gap-4 sm:gap-6 min-w-0">
-                      <span className="font-mono text-xs text-white/35 pt-1 select-none">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="font-heading text-xl font-medium tracking-tight text-white group-hover:text-[#FF6B5B] transition-colors sm:text-2xl">
-                            {project.title}
-                          </h4>
-                          {project.badge && (
-                            <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-white/70">
-                              {project.badge}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-sm font-light text-white/60">
-                          {project.subtitle}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0 pt-1">
-                      <span className="font-mono text-xs text-white/40 hidden sm:inline">
-                        {project.year}
-                      </span>
-                      <span
-                        className={`flex size-7 items-center justify-center rounded-full border border-white/20 text-white/70 transition-transform duration-200 ${
-                          isExpanded ? "rotate-90 bg-white/10 text-white" : "group-hover:border-white/50"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {isExpanded ? <Minus className="size-3.5" /> : <Plus className="size-3.5" />}
-                      </span>
-                    </div>
-                  </button>
-
-                  {/* Detalle desplegable (animado) */}
-                  {isExpanded && (
-                    <div
-                      id={`project-detail-${project.id}`}
-                      className="pb-7 pl-9 sm:pl-12 pr-2 space-y-5"
-                      style={{ animation: "fadeIn 350ms cubic-bezier(0.16,1,0.3,1)" }}
-                    >
-                      {/* Imagen visible en móvil directamente dentro del acordeón (clic para ampliar) */}
-                      <div
-                        onClick={() => setLightboxProject(project)}
-                        className="group/img relative lg:hidden overflow-hidden rounded-xl border border-white/10 bg-black/60 cursor-pointer"
-                      >
-                        <img
-                          src={project.posterImage}
-                          alt={`Captura de ${project.title}`}
-                          className="w-full h-auto max-h-[360px] object-contain transition-transform duration-300 group-hover/img:scale-[1.01]"
-                          loading="lazy"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-2 text-xs font-mono">
-                          <Maximize2 className="size-4" />
-                          <span>Toca para ver en grande</span>
-                        </div>
-                      </div>
-
-                      <p className="text-sm sm:text-base font-light leading-relaxed text-white/80 max-w-xl">
-                        {project.description}
-                      </p>
-
-                      {/* Stack de tecnologías */}
-                      {project.tags && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {project.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-white/70"
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Credenciales demo si existen */}
-                      {project.demoCredentials && (
-                        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 max-w-md space-y-2.5">
-                          <p className="flex items-center gap-2 font-mono text-[11px] text-[#FF6B5B]">
-                            <KeyRound className="size-3.5" aria-hidden="true" />
-                            Acceso de prueba listo para usar
-                          </p>
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            <CopyField
-                              label={project.demoCredentials.username ? "Usuario" : "Correo"}
-                              value={project.demoCredentials.username ?? project.demoCredentials.email ?? ""}
-                            />
-                            <CopyField label="Contraseña" value={project.demoCredentials.password} />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Botones de acción directos */}
-                      <div className="flex flex-wrap items-center gap-3 pt-2">
-                        {project.liveUrl && (
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-white px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#E54838] hover:text-white"
-                          >
-                            Abrir demo en vivo
-                            <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                          </a>
-                        )}
-                        {project.githubUrl && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/20 px-4 py-2 font-mono text-xs font-medium uppercase tracking-wider text-white transition-colors hover:bg-white/10"
-                          >
-                            <svg className="size-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-                            </svg>
-                            Repositorio
-                          </a>
-                        )}
-                        {!project.liveUrl && !project.githubUrl && (
-                          <a
-                            href={`mailto:contactorogeris@gmail.com?subject=Consulta%20sobre%20${encodeURIComponent(project.title)}`}
-                            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/15 px-4 py-2 font-mono text-xs text-white/70 hover:text-white hover:border-white/30 transition-colors"
-                          >
-                            Solicitar demostración guiada ↗
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Columna Derecha (Desktop): Preview Sticky limpia de la interfaz real con clic para ampliar */}
-          <div className="hidden lg:block lg:col-span-5 sticky top-28 space-y-4">
+        {/* Escenario principal */}
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+          {/* Info del proyecto */}
+          <div className="relative lg:col-span-5 lg:min-h-[450px]">
             <div
-              onClick={() => setLightboxProject(activeHoverProject)}
-              className="group/preview overflow-hidden rounded-2xl border border-white/15 bg-[#141415] shadow-2xl cursor-zoom-in transition-all duration-300 hover:border-white/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault()
-                  setLightboxProject(activeHoverProject)
-                }
-              }}
-              aria-label={`Ampliar captura de pantalla de ${activeHoverProject.title}`}
+              key={active.id}
+              className="flex h-full flex-col justify-between"
+              style={{ animation: reducedMotion ? undefined : `stageText 600ms ${EASE}` }}
             >
-              {/* Barra superior estilo ventana/browser limpia */}
-              <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="size-2.5 rounded-full bg-white/20" />
-                  <span className="size-2.5 rounded-full bg-white/20" />
-                  <span className="size-2.5 rounded-full bg-white/20" />
+              <div>
+                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.18em] text-white/45">
+                  <span>{active.year}</span>
+                  <span aria-hidden="true" className="h-px w-6 bg-white/20" />
+                  <span>{active.context}</span>
                 </div>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-white/40 truncate max-w-[200px]">
-                  {activeHoverProject.title} · Preview
-                </span>
-                <span className="flex items-center gap-1.5 font-mono text-[10px] text-white/40 group-hover/preview:text-[#FF6B5B] transition-colors">
-                  <Maximize2 className="size-3" />
-                  <span>Ampliar</span>
-                </span>
-              </div>
 
-              {/* Imagen con overlay sutil al hover para invitar al clic */}
-              <div className="relative aspect-[16/10] bg-black/60 overflow-hidden flex items-center justify-center p-1.5">
-                <img
-                  key={activeHoverProject.id}
-                  src={activeHoverProject.posterImage}
-                  alt={`Captura real de ${activeHoverProject.title}`}
-                  className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover/preview:scale-[1.01]"
-                  style={{ animation: "fadeIn 300ms ease-out" }}
-                />
-                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover/preview:opacity-100 transition-opacity flex items-center justify-center">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-black/75 px-4 py-2 font-mono text-xs text-white backdrop-blur-sm border border-white/20 shadow-lg">
-                    <Maximize2 className="size-3.5" />
-                    <span>Clic para ver en pantalla completa</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Pie de la preview */}
-              <div className="p-4 border-t border-white/10 bg-white/[0.02] flex items-center justify-between">
-                <div>
-                  <p className="font-heading text-sm font-medium text-white">
-                    {activeHoverProject.title}
-                  </p>
-                  <p className="text-xs text-white/50 font-light">
-                    {activeHoverProject.subtitle}
-                  </p>
-                </div>
-                {activeHoverProject.liveUrl && (
-                  <a
-                    href={activeHoverProject.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1 font-mono text-[11px] text-white/70 hover:text-white transition-colors"
+                <div className="relative mt-6">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-1 -top-12 select-none font-heading text-[128px] font-semibold leading-none text-transparent"
+                    style={{ WebkitTextStroke: "1px rgba(255,255,255,0.12)" }}
                   >
-                    Visitar demo <ArrowUpRight className="size-3" />
-                  </a>
+                    {pad(index + 1)}
+                  </span>
+                  <h4 className="relative font-heading text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+                    {active.title}
+                  </h4>
+                </div>
+
+                <p className="mt-3 text-base font-light text-white/75 sm:text-lg">{active.subtitle}</p>
+
+                <p className="mt-3.5 line-clamp-3 text-sm font-light leading-relaxed text-white/60">
+                  {active.description}
+                </p>
+
+                {active.tags && (
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {active.tags.slice(0, 7).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-white/65"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                 )}
               </div>
-            </div>
 
-            <p className="text-center font-mono text-[11px] text-white/35 flex items-center justify-center gap-1.5">
-              <Maximize2 className="size-3" />
-              <span>Haz clic en la imagen para ver todos los detalles en grande</span>
-            </p>
+              <div className="mt-6 space-y-3">
+                {active.demoCredentials && (
+                  <div className="space-y-1.5">
+                    <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#FF6B5B]">
+                      <KeyRound className="size-3" aria-hidden="true" />
+                      Acceso de prueba
+                    </p>
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[1.55fr_1fr]">
+                      <CopyField
+                        label={active.demoCredentials.username ? "Usuario" : "Correo"}
+                        value={active.demoCredentials.username ?? active.demoCredentials.email ?? ""}
+                      />
+                      <CopyField label="Clave" value={active.demoCredentials.password} />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {active.liveUrl && (
+                    <a
+                      href={active.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex min-h-[42px] items-center gap-2 rounded-full bg-white px-5 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#E54838] hover:text-white"
+                    >
+                      Abrir demo
+                      <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                    </a>
+                  )}
+                  {active.githubUrl && (
+                    <a
+                      href={active.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/20 px-5 py-2 font-mono text-xs font-medium uppercase tracking-wider text-white transition-colors hover:border-white hover:bg-white/10"
+                    >
+                      <GithubIcon className="size-3.5" />
+                      Código
+                    </a>
+                  )}
+                  {!active.liveUrl && !active.githubUrl && (
+                    <a
+                      href={`mailto:contactorogeris@gmail.com?subject=Consulta%20sobre%20${encodeURIComponent(active.title)}`}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/20 px-5 py-2 font-mono text-xs font-medium uppercase tracking-wider text-white transition-colors hover:border-white hover:bg-white/10"
+                    >
+                      Solicitar demo guiada
+                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                  <StatusChip project={active} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Captura con marco de navegador + tilt 3D */}
+          <div className="order-first lg:order-none lg:col-span-7">
+            <div
+              onMouseMove={onStageMove}
+              onMouseLeave={() => setTilt({ x: 0, y: 0 })}
+              onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+              onTouchEnd={(e) => {
+                if (touchX.current === null) return
+                const dx = e.changedTouches[0].clientX - touchX.current
+                if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1)
+                touchX.current = null
+              }}
+              style={{ perspective: "1400px" }}
+            >
+              <div
+                className="group/stage overflow-hidden rounded-2xl border border-white/15 bg-[#141415] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]"
+                style={{
+                  transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+                  transition: `transform 500ms ${EASE}`,
+                  transformStyle: "preserve-3d",
+                }}
+              >
+                <div className="flex items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span className="size-2.5 rounded-full bg-white/20" />
+                    <span className="size-2.5 rounded-full bg-white/20" />
+                    <span className="size-2.5 rounded-full bg-white/20" />
+                  </div>
+                  <span className="mx-auto max-w-[70%] truncate rounded-md bg-white/[0.05] px-3 py-0.5 font-mono text-[10px] text-white/45">
+                    {frameLabel(active)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightbox(active)}
+                    aria-label={`Ampliar captura de ${active.title}`}
+                    className="flex items-center gap-1 font-mono text-[10px] text-white/40 transition-colors hover:text-white cursor-pointer"
+                  >
+                    <Maximize2 className="size-3" />
+                    <span className="hidden sm:inline">Ampliar</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setLightbox(active)}
+                  className="relative block aspect-[16/10] w-full cursor-zoom-in overflow-hidden bg-black"
+                  aria-label={`Ver ${active.title} en pantalla completa`}
+                >
+                  <img
+                    key={active.id}
+                    src={active.posterImage}
+                    alt={`Captura real de ${active.title}`}
+                    className="h-full w-full object-cover object-top transition-transform duration-700 group-hover/stage:scale-[1.02]"
+                    style={{ animation: reducedMotion ? undefined : `stageReveal 800ms ${EASE}` }}
+                  />
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover/stage:opacity-100" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Filmstrip / índice de proyectos */}
+        <div
+          ref={stripRef}
+          role="tablist"
+          aria-label="Elegir proyecto"
+          className={`no-scrollbar relative mt-12 flex snap-x gap-3 overflow-x-auto pt-3 lg:grid lg:overflow-visible ${
+            list.length > 6 ? "lg:grid-cols-9" : list.length > 3 ? "lg:grid-cols-6" : "lg:grid-cols-3 lg:max-w-xl"
+          }`}
+        >
+          {list.map((p, i) => {
+            const isActive = p.id === active.id
+            return (
+              <button
+                key={p.id}
+                data-id={p.id}
+                role="tab"
+                aria-selected={isActive}
+                aria-label={`${p.title}: ${p.subtitle}`}
+                onClick={() => setActiveId(p.id)}
+                className="group relative w-[148px] shrink-0 snap-start text-left cursor-pointer lg:w-auto"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute -top-3 left-0 h-[2px] bg-[#E54838] transition-all duration-500 ${isActive ? "w-full" : "w-0"}`}
+                />
+                <div
+                  className={`relative aspect-[16/10] overflow-hidden rounded-lg border transition-colors duration-300 ${
+                    isActive ? "border-white/60" : "border-white/10 group-hover:border-white/30"
+                  }`}
+                >
+                  <img
+                    src={p.posterImage}
+                    alt=""
+                    loading="lazy"
+                    className={`h-full w-full object-cover object-top transition-all duration-500 ${
+                      isActive ? "opacity-100" : "opacity-35 grayscale group-hover:opacity-80 group-hover:grayscale-0"
+                    }`}
+                  />
+                </div>
+                <div className="mt-2 flex items-baseline gap-1.5">
+                  <span className="font-mono text-[10px] text-white/35">{pad(i + 1)}</span>
+                  <span
+                    className={`truncate text-xs font-medium transition-colors ${
+                      isActive ? "text-white" : "text-white/45 group-hover:text-white/80"
+                    }`}
+                  >
+                    {p.title}
+                  </span>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+
+        <p className="mt-6 hidden font-mono text-[11px] text-white/30 lg:block">
+          Usa ← → para navegar · clic en la captura para verla completa
+        </p>
       </div>
 
-      {/* Modal Lightbox de Pantalla Completa */}
-      {lightboxProject && (
+      {/* Lightbox / vista de caso */}
+      {lightbox && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Captura en tamaño completo de ${lightboxProject.title}`}
-          onClick={() => setLightboxProject(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 sm:p-8 backdrop-blur-md"
+          aria-label={`Captura en tamaño completo de ${lightbox.title}`}
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md sm:p-8"
           style={{ animation: "fadeIn 200ms ease-out" }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[92vh] max-w-6xl w-full flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#121214] shadow-2xl"
+            className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#121214] shadow-2xl"
           >
-            {/* Header del Lightbox */}
             <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-5 py-3">
-              <div className="flex items-center gap-3">
-                <span className="font-heading text-base font-semibold text-white">
-                  {lightboxProject.title}
-                </span>
-                <span className="font-mono text-xs text-white/40 hidden sm:inline">
-                  · {lightboxProject.subtitle}
-                </span>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="font-heading text-base font-semibold text-white">{lightbox.title}</span>
+                <span className="hidden truncate font-mono text-xs text-white/40 sm:inline">· {lightbox.subtitle}</span>
               </div>
               <div className="flex items-center gap-3">
-                {lightboxProject.liveUrl && (
+                {lightbox.liveUrl && (
                   <a
-                    href={lightboxProject.liveUrl}
+                    href={lightbox.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded bg-white/10 px-3 py-1 font-mono text-xs text-white hover:bg-white/20 transition-colors"
+                    className="inline-flex items-center gap-1 rounded bg-white/10 px-3 py-1 font-mono text-xs text-white transition-colors hover:bg-white/20"
                   >
                     Abrir demo <ArrowUpRight className="size-3" />
                   </a>
                 )}
                 <button
                   type="button"
-                  onClick={() => setLightboxProject(null)}
-                  className="flex size-8 items-center justify-center rounded-full bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+                  onClick={() => setLightbox(null)}
+                  className="flex size-8 items-center justify-center rounded-full bg-white/10 text-white/70 transition-colors hover:bg-white/20 hover:text-white cursor-pointer"
                   aria-label="Cerrar vista grande"
                 >
                   <X className="size-4" />
@@ -387,19 +493,23 @@ export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
               </div>
             </div>
 
-            {/* Contenedor de la Imagen con scroll natural si excede el alto */}
-            <div className="overflow-auto p-2 sm:p-4 bg-black/50 flex items-center justify-center">
+            <div className="flex items-center justify-center overflow-auto bg-black/50 p-2 sm:p-4">
               <img
-                src={lightboxProject.posterImage}
-                alt={`Captura completa de ${lightboxProject.title}`}
-                className="max-h-[78vh] w-auto rounded-lg object-contain shadow-xl"
+                src={lightbox.posterImage}
+                alt={`Captura completa de ${lightbox.title}`}
+                className="max-h-[62vh] w-auto rounded-lg object-contain shadow-xl"
               />
             </div>
 
-            {/* Footer con atajo para salir */}
-            <div className="border-t border-white/10 bg-white/[0.02] px-5 py-2.5 flex items-center justify-between text-[11px] font-mono text-white/40">
-              <span>Resolución original del sistema</span>
-              <span>Presiona <kbd className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 text-white/70">ESC</kbd> o clic fuera para cerrar</span>
+            <div className="grid gap-4 border-t border-white/10 bg-white/[0.02] px-5 py-4 md:grid-cols-12">
+              <p className="text-sm font-light leading-relaxed text-white/70 md:col-span-8">{lightbox.description}</p>
+              <div className="flex flex-wrap content-start gap-1.5 md:col-span-4 md:justify-end">
+                {lightbox.tags?.map((tag) => (
+                  <span key={tag} className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-white/65">
+                    {tag}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </div>

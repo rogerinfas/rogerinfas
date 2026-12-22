@@ -1,7 +1,17 @@
+export type ProjectCategory = "enterprise" | "ai-iot"
+
+export const projectCategories: { id: ProjectCategory; label: string }[] = [
+  { id: "enterprise", label: "ERP & SaaS" },
+  { id: "ai-iot", label: "IA, IoT & Tiempo real" },
+]
+
 export interface Project {
   id: string
   title: string
   year: string
+  category: ProjectCategory
+  /** Contexto corto: empresa, curso o tipo de proyecto. */
+  context: string
   /** Qué es, en una línea corta. */
   subtitle: string
   bgImage: string
@@ -40,91 +50,130 @@ export interface NavItem {
 
 export const projects: Project[] = [
   {
-    id: "warpweft",
-    title: "WarpWeft",
-    year: "2026",
-    subtitle: "ERP para talleres de confección",
-    bgImage: "/images/project_4.png",
-    posterImage: "/images/projects/warpweft.webp",
-    description:
-      "Pensado para talleres que hoy llevan cotizaciones, medidas y planillas en Excel. Cubre el flujo completo: cotización con PDF, orden de pedido, asignación a talleres, avance por trabajador, pago semanal y balance del mes. Hice el backend en NestJS con DDD/CQRS, permisos por rol y auditoría de cada cambio, y el panel en Next.js.",
-    tags: ["NestJS", "Next.js", "PostgreSQL", "Prisma", "Better Auth", "Docker"],
-    badge: "En desarrollo",
-  },
-  {
     id: "tourism-hub",
+    category: "enterprise",
+    context: "ACIDE PERU",
     title: "Tourism Hub",
     year: "2026",
-    subtitle: "Operación de una agencia de turismo",
+    subtitle: "ERP y operación integral para agencias de turismo",
     bgImage: "/images/project_5.png",
     posterImage: "/images/projects/tourism-hub.webp",
     description:
-      "Una agencia cotiza, reserva proveedores, sale con el grupo y al final tiene que cuadrar cuánto costó todo. Tourism Hub cubre ese ciclo: itinerarios editables, tarifarios, salidas con manifiesto, cobros en varias monedas y liquidación por reserva. Backend en .NET como monolito modular, con un esquema de PostgreSQL por módulo y notificaciones con SignalR.",
-    tags: [".NET", "C#", "PostgreSQL", "SignalR", "Next.js", "Docker"],
+      "Una agencia cotiza, reserva proveedores, sale con el grupo y al final tiene que cuadrar cuánto costó todo. Tourism Hub cubre ese ciclo: itinerarios editables, tarifarios, salidas con manifiesto, cobros multimoneda, liquidación por reserva y asistente conversacional IA con Gemini. Backend en .NET bajo Clean Architecture, DDD, patrón Outbox, un esquema PostgreSQL por módulo y notificaciones con SignalR.",
+    tags: [".NET", "C#", "Entity Framework", "PostgreSQL", "SignalR", "Next.js", "Gemini AI"],
     liveUrl: "https://tourismhub-staging-frontend.acide.win/login",
-    badge: "En desarrollo",
     demoCredentials: {
       email: "admin@tourism-hub.dev",
       password: "Admin123!",
     },
   },
   {
+    id: "suyu",
+    category: "enterprise",
+    context: "Proyecto propio",
+    title: "Suyu",
+    year: "2026",
+    subtitle: "Plataforma SaaS comercial y POS con soporte offline",
+    bgImage: "/images/project_1.png",
+    posterImage: "/images/projects/suyu.webp",
+    description:
+      "ERP comercial multiempresa diseñado para puntos de venta, control de caja y turnos, kárdex de inventario por almacén, catálogo con IGV y sincronización offline idempotente sobre IndexedDB. Construido como Monolito Modular en Java 21 con Spring Boot y Spring Modulith, migraciones Flyway y PWA reactiva en Angular 19 con Signals.",
+    tags: ["Java 21", "Spring Boot", "Spring Modulith", "Angular 19", "PostgreSQL", "Flyway", "Docker"],
+  },
+  {
+    id: "warpweft",
+    category: "enterprise",
+    context: "Proyecto propio",
+    title: "WarpWeft",
+    year: "2026",
+    subtitle: "ERP multiempresa para talleres de confección textil",
+    bgImage: "/images/project_4.png",
+    posterImage: "/images/projects/warpweft.webp",
+    description:
+      "Pensado para talleres que hoy llevan cotizaciones, medidas y planillas en Excel. Cubre el flujo completo: cotización con PDF/Excel, orden de pedido, asignación a talleres, avance por trabajador, pago semanal y balance mensual. Backend en NestJS con Clean Architecture, DDD/CQRS, permisos RBAC y auditoría, con panel en Next.js.",
+    tags: ["NestJS", "TypeScript", "Next.js", "PostgreSQL", "Prisma", "DDD / CQRS", "Docker"],
+  },
+  {
+    id: "kipurest",
+    category: "ai-iot",
+    context: "Feria de Emprendimiento 2026",
+    title: "KipuRest",
+    year: "2026",
+    subtitle: "Monitor gastronómico en vivo con visión artificial YOLO",
+    bgImage: "/images/project_3.png",
+    posterImage: "/images/projects/kipurest.webp",
+    description:
+      "Mide en tiempo real los tiempos de atención y rotación de mesas en restaurantes sin marcación manual y sin almacenar rostros. Analiza el salón en vivo con Python, FastAPI, Ultralytics YOLO y OpenCV sobre zonas calibrables, transmitiendo cronómetros, alertas de demora y sugerencias operativas por WebSockets a un panel en React.",
+    tags: ["Python", "FastAPI", "Ultralytics YOLO", "OpenCV", "WebSockets", "React", "Tailwind CSS"],
+    githubUrl: "https://github.com/rogerinfas/kipu-rest",
+  },
+  {
+    id: "agrorover",
+    category: "ai-iot",
+    context: "IoT y Robótica · U. La Salle",
+    title: "AgroRover",
+    year: "2026",
+    subtitle: "Rover agrícola con gemelo digital en tiempo real en el Edge",
+    bgImage: "/images/project_2.png",
+    posterImage: "/images/projects/agrorover.webp",
+    description:
+      "Sistema IoT Edge-Cloud para monitoreo y mapeo edáfico en campo. El firmware en C++ sobre ESP32 captura telemetría y odometría y la sincroniza en vivo con un gemelo digital serverless desplegado en Cloudflare Workers, Durable Objects (WebSockets) y base de datos Cloudflare D1.",
+    tags: ["C++ (ESP32)", "Cloudflare Workers", "Durable Objects", "WebSockets", "Cloudflare D1", "TypeScript"],
+    liveUrl: "https://agrorover.webcoresys.com",
+    githubUrl: "https://github.com/rogerinfas/agrorover-digital-twin",
+  },
+  {
     id: "saas-core",
+    category: "enterprise",
+    context: "Proyecto propio",
     title: "SaaS Core",
     year: "2026",
-    subtitle: "Base multi-tenant para productos SaaS",
+    subtitle: "Base multi-tenant para productos SaaS B2B",
     bgImage: "/images/project_1.png",
     posterImage: "/images/projects/saas-core.webp",
     description:
-      "Lo que todo SaaS necesita y nadie quiere rehacer: organizaciones, usuarios, roles y permisos, invitaciones, auditoría, planes con límites y cobro con Culqi. Lo armé una vez para arrancar cada producto nuevo desde aquí.",
-    tags: ["Node.js", "Next.js", "PostgreSQL", "Redis", "Multi-tenant"],
-    liveUrl: "https://admin.saas.webcoresys.com/",
-    demoCredentials: {
-      username: "orgadmin",
-      password: "OrgAdmin123!",
-    },
+      "Lo que todo SaaS necesita y nadie quiere rehacer: organizaciones, usuarios, roles y permisos (RBAC), invitaciones, auditoría, planes con límites y pasarela de cobro con Culqi. Diseñado bajo Clean Architecture y CQRS para acelerar el lanzamiento de nuevos productos.",
+    tags: ["NestJS", "Node.js", "Next.js", "PostgreSQL", "Prisma", "Multi-tenant"],
   },
   {
     id: "transigo-gps",
+    category: "ai-iot",
+    context: "Tesis de investigación",
     title: "TransiGo",
     year: "2026",
-    subtitle: "Monitoreo GPS de transporte público",
+    subtitle: "Monitoreo y optimización GPS de transporte público",
     bgImage: "/images/project_2.png",
     posterImage: "/images/projects/transigo.webp",
     description:
-      "Mapa en vivo de buses en Arequipa. Cada unidad publica su posición por WebSockets y el panel calcula cuánto falta para que llegue al paradero más cercano. Incluye un editor de rutas sobre OpenStreetMap con trazado por calles (OSRM).",
-    tags: ["Node.js", "WebSockets", "Next.js", "OpenStreetMap", "OSRM"],
-    liveUrl: "https://gps-based-transit-optimization.onlinestornsoftware.win/",
-    demoCredentials: {
-      email: "user@gps-transit.com",
-      password: "User123!",
-    },
+      "Mapa en vivo de unidades de transporte en Arequipa desarrollado como proyecto de investigación. Cada unidad publica su telemetría por WebSockets para estimar tiempos de arribo por paradero, integrando editor de rutas sobre OpenStreetMap con trazado vial OSRM.",
+    tags: ["NestJS", "Node.js", "WebSockets", "Next.js", "OpenStreetMap", "OSRM"],
+    githubUrl: "https://github.com/rogerinfas/api-gps-based-transit-optimization",
   },
   {
     id: "misti",
+    category: "enterprise",
+    context: "CoreStack Solutions",
     title: "Misti",
     year: "2026",
-    subtitle: "Reservas para complejos deportivos",
+    subtitle: "Plataforma SaaS de reservas para complejos deportivos",
     bgImage: "/images/project_3.png",
     posterImage: "/images/projects/misti.webp",
     description:
-      "Sedes, canchas, horarios, tarifas, bloqueos, reservas y pagos en un solo panel, con una agenda del día por cancha para ver de un vistazo qué está libre. Lo desplegué yo mismo con Docker y Traefik.",
+      "Sedes, canchas, horarios, tarifas, bloqueos, reservas y pagos en un solo panel, con una agenda diaria por cancha para visualizar disponibilidad al instante. Contenerizado con Docker y proxy inverso Traefik.",
     tags: ["NestJS", "Next.js", "PostgreSQL", "Prisma", "Docker", "Traefik"],
-    liveUrl: "https://misti.webcoresys.com/auth/login",
-    demoCredentials: {
-      email: "admin@admin.com",
-      password: "ChooseASafePassword123!",
-    },
+    githubUrl: "https://github.com/CoreStack-Solutions/court-booking-admin",
   },
   {
     id: "school-admin",
+    category: "enterprise",
+    context: "Cliente real · colegio",
     title: "School Admin",
     year: "2026",
-    subtitle: "Gestión escolar para un colegio de Arequipa",
+    subtitle: "Gestión académica y administrativa para colegio en Arequipa",
     bgImage: "/images/project_6.png",
     posterImage: "/images/projects/school-admin.webp",
     description:
-      "Proyecto del curso de gestión de proyectos, hecho con un colegio real como cliente. Admisión con tablero kanban de postulantes, matrícula con expediente familiar, horarios y carga docente, asistencia del personal por reconocimiento facial y cobranzas.",
+      "Desarrollado para un colegio real como cliente. Incluye admisión con tablero kanban de postulantes, matrícula con expediente familiar, horarios y carga docente, asistencia del personal por reconocimiento facial y módulo de cobranzas.",
     tags: ["NestJS", "Next.js", "PostgreSQL", "Prisma", "Docker"],
     githubUrl: "https://github.com/rogerinfas/software-project-management-course-project",
   },
@@ -133,38 +182,38 @@ export const projects: Project[] = [
 export const capabilities: Capability[] = [
   {
     number: "(01)",
-    title: "Arquitectura Backend y Sistemas",
+    title: "Arquitectura Backend Empresarial",
     description:
-      "APIs rápidas, PostgreSQL y auth sólida en Node.js.",
+      "APIs modulares (DDD, Clean Architecture, CQRS) en .NET, NestJS, Spring Boot y FastAPI.",
     image: "/images/capabilities/backend.svg",
   },
   {
     number: "(02)",
-    title: "Desarrollo Web Full-Stack",
+    title: "Desarrollo Web Full-Stack & PWA",
     description:
-      "Next.js/React + backend resiliente, de punta a punta.",
+      "Interfaces reactivas en Angular, React y Next.js conectadas a backends de misión crítica.",
     image: "/images/capabilities/fullstack.svg",
   },
   {
     number: "(03)",
-    title: "Bases de Datos y Cloud DevOps",
+    title: "ERPs, Odoo e Integraciones SUNAT",
     description:
-      "Modelado, Docker, CI/CD y nube (AWS, Vercel).",
-    image: "/images/capabilities/cloud.svg",
+      "Módulos Odoo (Python/XML-RPC), facturación electrónica SUNAT, webhooks y sincronización API.",
+    image: "/images/capabilities/performance.svg",
   },
   {
     number: "(04)",
-    title: "Sistemas de UI/UX y Animaciones",
+    title: "Datos, Cloud & Edge DevOps",
     description:
-      "Interfaces limpias, mobile-first y accesibles.",
-    image: "/images/capabilities/ui-motion.svg",
+      "PostgreSQL multiesquema, EF Core, Prisma, Docker, CI/CD y Cloudflare Workers.",
+    image: "/images/capabilities/cloud.svg",
   },
   {
     number: "(05)",
-    title: "Auditorías de Código y Rendimiento",
+    title: "IA Aplicada, Visión & Tiempo Real",
     description:
-      "Consultas, Core Web Vitals y legado optimizados.",
-    image: "/images/capabilities/performance.svg",
+      "Asistentes con Gemini AI, detección en vivo con YOLO/OpenCV, WebSockets y SignalR.",
+    image: "/images/capabilities/ui-motion.svg",
   },
 ]
 
