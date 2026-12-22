@@ -39,7 +39,7 @@ export function TestimonialsSection() {
       onBlurCapture={() => setPaused(false)}
       className="pt-16 border-t border-black/15"
     >
-      <div className="bg-[#EAE8E1] p-8 sm:p-12 rounded-[20px] space-y-8 shadow-sm">
+      <div className="bg-[#EAE8E1] text-black p-8 sm:p-12 rounded-[20px] space-y-8 shadow-sm">
         
         {/* Header line with Navigation Controls & Counter */}
         <div className="flex items-center justify-between text-xs font-mono text-black/60">
