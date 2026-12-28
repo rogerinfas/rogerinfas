@@ -10,14 +10,14 @@ export function FooterSection({ onNavigate }: FooterSectionProps) {
   useEffect(() => {
     const updateTime = () => {
       const now = new Date()
-      const formatted = now.toLocaleTimeString("en-US", {
+      const formatted = now.toLocaleTimeString("es-PE", {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
         hour12: false,
-        timeZoneName: "short",
+        timeZone: "America/Lima",
       })
-      setTimeString(formatted)
+      setTimeString(`${formatted} PET`)
     }
 
     updateTime()
@@ -60,7 +60,7 @@ export function FooterSection({ onNavigate }: FooterSectionProps) {
             <p className="uppercase text-white/40 mb-3">Ubicación y Hora</p>
             <div className="space-y-1 text-white/80">
               <p>Software Engineer · Backend &amp; Full-Stack</p>
-              <p className="text-white font-semibold">{timeString || "00:00:00 UTC"}</p>
+              <p className="text-white font-semibold">{timeString || "--:--:-- PET"}</p>
               <p className="text-white/50">Arequipa, Perú · Remoto / Híbrido / Presencial</p>
             </div>
           </div>
@@ -68,7 +68,7 @@ export function FooterSection({ onNavigate }: FooterSectionProps) {
           <div>
             <p className="uppercase text-white/40 mb-3">Derechos</p>
             <div className="space-y-1 text-white/80">
-              <p>© {new Date().getFullYear()} Roger Infa Sanchez</p>
+              <p>© {new Date().getFullYear()} Roger Infa Sánchez</p>
               <p>Desarrollado con Astro y Tailwind</p>
             </div>
           </div>

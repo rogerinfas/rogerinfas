@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react"
-import { useScrollY } from "@/hooks/use-scroll-y"
 import { Header } from "@/components/Header"
 import { SideMenu } from "@/components/SideMenu"
 import { HeroSection } from "@/components/sections/HeroSection"
@@ -16,7 +15,17 @@ export function AppLanding() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [contactModalOpen, setContactModalOpen] = useState(false)
   const [activeTab, setActiveTab] = useState("Inicio")
-  const scrollY = useScrollY()
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
+
+  const handleViewProject = useCallback((projectId: string) => {
+    setSelectedProjectId(projectId)
+    setActiveTab("Proyectos")
+    setMenuOpen(false)
+    const element = document.querySelector("#work")
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" })
+    }
+  }, [])
 
   const scrollToSection = useCallback((href: string, tabName: string) => {
     setActiveTab(tabName)
@@ -56,19 +65,19 @@ export function AppLanding() {
         }`}
         onClick={() => menuOpen && setMenuOpen(false)}
       >
-        <HeroSection scrollY={scrollY} />
-        <IntroSection scrollY={scrollY} />
-        <FeaturedProjectsSection scrollY={scrollY} />
+        <HeroSection onViewProject={handleViewProject} />
+        <IntroSection />
+        <FeaturedProjectsSection selectedProjectId={selectedProjectId} />
 
         {/* Value + Testimonials share the same background section wrapper */}
         <section className="bg-[#F4F4F0]">
-          <ValueSection />
+          <ValueSection onContactClick={() => setContactModalOpen(true)} />
           <div className="max-w-6xl mx-auto px-6 sm:px-12 md:px-16 pb-24 md:pb-32">
             <TestimonialsSection />
           </div>
         </section>
 
-        <CtaSection scrollY={scrollY} onContactClick={() => setContactModalOpen(true)} />
+        <CtaSection onContactClick={() => setContactModalOpen(true)} />
         <FooterSection onNavigate={scrollToSection} />
       </main>
 

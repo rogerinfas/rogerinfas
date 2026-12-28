@@ -32,13 +32,6 @@ export interface Project {
   }
 }
 
-export interface Capability {
-  number: string
-  title: string
-  description: string
-  image: string
-}
-
 export interface Testimonial {
   quote: string
   name: string
@@ -58,7 +51,7 @@ export const projects: Project[] = [
     title: "Tourism Hub",
     year: "2026",
     subtitle: "ERP y operación integral para agencias de turismo",
-    bgImage: "/images/project_5.png",
+    bgImage: "/images/project_5.webp",
     posterImage: "/images/projects/tourism-hub.webp",
     gallery: [
       { src: "/images/projects/tourism-hub.webp", caption: "App Launcher" },
@@ -99,7 +92,7 @@ export const projects: Project[] = [
     title: "WarpWeft",
     year: "2026",
     subtitle: "ERP multiempresa para talleres de confección textil",
-    bgImage: "/images/project_4.png",
+    bgImage: "/images/project_4.webp",
     posterImage: "/images/projects/warpweft.webp",
     gallery: [
       { src: "/images/projects/warpweft.webp", caption: "Panel ERP Textil" },
@@ -153,7 +146,7 @@ export const projects: Project[] = [
     title: "SaaS Core",
     year: "2026",
     subtitle: "Base multi-tenant para productos SaaS B2B",
-    bgImage: "/images/project_1.png",
+    bgImage: "/images/project_1.webp",
     posterImage: "/images/projects/saas-core.webp",
     gallery: [
       { src: "/images/projects/saas-core.webp", caption: "Panel Multi-tenant" },
@@ -170,7 +163,7 @@ export const projects: Project[] = [
     title: "TransiGo",
     year: "2026",
     subtitle: "Monitoreo y optimización GPS de transporte público",
-    bgImage: "/images/project_2.png",
+    bgImage: "/images/project_2.webp",
     posterImage: "/images/projects/transigo.webp",
     gallery: [
       { src: "/images/projects/transigo.webp", caption: "Mapa GPS en vivo" },
@@ -189,7 +182,7 @@ export const projects: Project[] = [
     title: "Misti",
     year: "2026",
     subtitle: "Plataforma SaaS de reservas para complejos deportivos",
-    bgImage: "/images/project_3.png",
+    bgImage: "/images/project_3.webp",
     posterImage: "/images/projects/misti.webp",
     gallery: [
       { src: "/images/projects/misti.webp", caption: "Agenda de Canchas" },
@@ -208,7 +201,7 @@ export const projects: Project[] = [
     title: "School Admin",
     year: "2026",
     subtitle: "Gestión académica y administrativa para colegio en Arequipa",
-    bgImage: "/images/project_6.png",
+    bgImage: "/images/project_6.webp",
     posterImage: "/images/projects/school-admin.webp",
     gallery: [
       { src: "/images/projects/school-admin.webp", caption: "Panel Académico" },
@@ -219,44 +212,6 @@ export const projects: Project[] = [
       "Desarrollado para un colegio real como cliente. Incluye admisión con tablero kanban de postulantes, matrícula con expediente familiar, horarios y carga docente, asistencia del personal por reconocimiento facial y módulo de cobranzas.",
     tags: ["NestJS", "Next.js", "PostgreSQL", "Prisma", "Docker"],
     githubUrl: "https://github.com/rogerinfas/software-project-management-course-project",
-  },
-]
-
-export const capabilities: Capability[] = [
-  {
-    number: "(01)",
-    title: "Arquitectura Backend Empresarial",
-    description:
-      "APIs modulares (DDD, Clean Architecture, CQRS) en .NET, NestJS, Spring Boot y FastAPI.",
-    image: "/images/capabilities/backend.svg",
-  },
-  {
-    number: "(02)",
-    title: "Desarrollo Web Full-Stack & PWA",
-    description:
-      "Interfaces reactivas en Angular, React y Next.js conectadas a backends de misión crítica.",
-    image: "/images/capabilities/fullstack.svg",
-  },
-  {
-    number: "(03)",
-    title: "ERPs, Odoo e Integraciones SUNAT",
-    description:
-      "Módulos Odoo (Python/XML-RPC), facturación electrónica SUNAT, webhooks y sincronización API.",
-    image: "/images/capabilities/performance.svg",
-  },
-  {
-    number: "(04)",
-    title: "Datos, Cloud & Edge DevOps",
-    description:
-      "PostgreSQL multiesquema, EF Core, Prisma, Docker, CI/CD y Cloudflare Workers.",
-    image: "/images/capabilities/cloud.svg",
-  },
-  {
-    number: "(05)",
-    title: "IA Aplicada, Visión & Tiempo Real",
-    description:
-      "Asistentes con Gemini AI, detección en vivo con YOLO/OpenCV, WebSockets y SignalR.",
-    image: "/images/capabilities/ui-motion.svg",
   },
 ]
 

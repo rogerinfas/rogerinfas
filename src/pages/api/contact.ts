@@ -11,19 +11,50 @@ function getEnvVar(key: string): string | undefined {
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const body = await request.json()
-    const { name, email, projectType, message } = body
+    let body: Record<string, unknown>
+    try {
+      body = await request.json()
+    } catch {
+      return new Response(
+        JSON.stringify({ error: "Solicitud JSON inválida." }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      )
+    }
+
+    const { name, email, projectType, message, website } = body
+
+    // Honeypot anti-spam: si un bot llena el campo oculto, respondemos 200 sin enviar correo
+    if (typeof website === "string" && website.trim().length > 0) {
+      return new Response(
+        JSON.stringify({ success: true }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    }
 
     // Validate inputs
-    if (!name || !email || !message) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof message !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      !message.trim()
+    ) {
       return new Response(
         JSON.stringify({ error: "Todos los campos obligatorios deben estar completos." }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       )
     }
 
+    if (name.length > 120 || email.length > 200 || message.length > 4000) {
+      return new Response(
+        JSON.stringify({ error: "El contenido excede el límite permitido." }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      )
+    }
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(email.trim())) {
       return new Response(
         JSON.stringify({ error: "Por favor ingresa un correo electrónico válido." }),
         { status: 400, headers: { "Content-Type": "application/json" } }

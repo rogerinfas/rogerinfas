@@ -131,7 +131,11 @@ const outcomes = [
 type Tab = "steps" | "skills"
 const EASE = "cubic-bezier(0.16,1,0.3,1)"
 
-export function ValueSection() {
+interface ValueSectionProps {
+  onContactClick?: () => void
+}
+
+export function ValueSection({ onContactClick }: ValueSectionProps) {
   const [tab, setTab] = useState<Tab>("steps")
   const [activeStepIdx, setActiveStepIdx] = useState(0)
 
@@ -438,12 +442,13 @@ export function ValueSection() {
           </span>
           <div className="flex flex-wrap items-center gap-4 text-black/55">
             <span>Arequipa, Perú · UTC-5 · Inglés B2</span>
-            <a
-              href="#contact"
-              className="inline-flex items-center gap-1 font-semibold text-black hover:text-[#C23A2A] transition-colors"
+            <button
+              type="button"
+              onClick={onContactClick}
+              className="inline-flex items-center gap-1 font-semibold text-black hover:text-[#C23A2A] transition-colors cursor-pointer"
             >
               Conversemos <ArrowUpRight className="size-3.5" aria-hidden="true" />
-            </a>
+            </button>
           </div>
         </Reveal>
       </div>

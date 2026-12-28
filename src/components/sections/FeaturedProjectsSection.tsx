@@ -5,7 +5,7 @@ import { projects, projectCategories, type Project, type ProjectCategory } from 
 import { Reveal } from "@/components/Reveal"
 
 interface FeaturedProjectsSectionProps {
-  scrollY: number
+  selectedProjectId?: string | null
 }
 
 type Filter = "all" | ProjectCategory
@@ -77,7 +77,7 @@ function StatusChip({ project }: { project: Project }) {
   )
 }
 
-export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
+export function FeaturedProjectsSection({ selectedProjectId }: FeaturedProjectsSectionProps) {
   const [filter, setFilter] = useState<Filter>("all")
   const [activeId, setActiveId] = useState<string>(projects[0].id)
   const [shotIndex, setShotIndex] = useState(0)
@@ -110,6 +110,13 @@ export function FeaturedProjectsSection(_props: FeaturedProjectsSectionProps) {
     mq.addEventListener("change", onChange)
     return () => mq.removeEventListener("change", onChange)
   }, [])
+
+  // Si el usuario llegó desde "VER PROYECTO" en el Hero, abrir ese proyecto
+  useEffect(() => {
+    if (!selectedProjectId) return
+    setFilter("all")
+    setActiveId(selectedProjectId)
+  }, [selectedProjectId])
 
   // Si el filtro deja fuera al proyecto activo, saltar al primero de la lista
   useEffect(() => {

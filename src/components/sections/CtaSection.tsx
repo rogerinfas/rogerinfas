@@ -1,41 +1,33 @@
-import { useRef, useState, useEffect } from "react"
+import { useRef, useEffect } from "react"
 import { ArrowRight } from "lucide-react"
 import { Reveal } from "@/components/Reveal"
 import { useMagnetic } from "@/hooks/use-magnetic"
+import { useParallax } from "@/hooks/use-parallax"
 
 interface CtaSectionProps {
-  scrollY: number
   onContactClick?: () => void
 }
 
-export function CtaSection({ scrollY, onContactClick }: CtaSectionProps) {
+export function CtaSection({ onContactClick }: CtaSectionProps) {
   const sectionRef = useRef<HTMLElement>(null)
-  const [sectionTop, setSectionTop] = useState(3000)
+  const sectionTopRef = useRef(3000)
 
   useEffect(() => {
     const measure = () => {
       if (sectionRef.current) {
-        setSectionTop(sectionRef.current.offsetTop)
+        sectionTopRef.current = sectionRef.current.offsetTop
       }
     }
     measure()
-    setTimeout(measure, 500) // measure again after layout stabilizes
+    const timer = window.setTimeout(measure, 500)
     window.addEventListener("resize", measure)
-    return () => window.removeEventListener("resize", measure)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener("resize", measure)
+    }
   }, [])
 
-  // Calc distance from section top to window scroll, applied to the parallax
-  const [reducedMotion, setReducedMotion] = useState(false)
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
-    setReducedMotion(mq.matches)
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
-  }, [])
-
-  const parallaxY = reducedMotion ? 0 : (scrollY - sectionTop) * 0.15
+  const parallaxRef = useParallax<HTMLDivElement>((y) => (y - sectionTopRef.current) * 0.15)
   const ctaMagnetic = useMagnetic<HTMLButtonElement>(0.25)
 
   return (
@@ -43,14 +35,14 @@ export function CtaSection({ scrollY, onContactClick }: CtaSectionProps) {
       
       {/* Parallax Background Image Layer */}
       <div
+        ref={parallaxRef}
         className="absolute inset-[-25%] opacity-35 z-0 pointer-events-none will-change-transform"
-        style={{
-          transform: `translate3d(0, ${parallaxY}px, 0)`,
-        }}
       >
         <img
-          src="/images/bg_global.png"
-          alt="Global Background Parallax"
+          src="/images/bg_global.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover object-center brightness-[0.75]"
         />
       </div>
