@@ -5,6 +5,7 @@ import { testimonials } from "@/lib/data"
 export function TestimonialsSection() {
   const [testimonialIdx, setTestimonialIdx] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(false)
 
   const prev = useCallback(() => {
     setTestimonialIdx((p) => (p === 0 ? testimonials.length - 1 : p - 1))
@@ -13,6 +14,21 @@ export function TestimonialsSection() {
   const next = useCallback(() => {
     setTestimonialIdx((p) => (p + 1) % testimonials.length)
   }, [])
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+    setReducedMotion(mq.matches)
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
+    mq.addEventListener("change", onChange)
+    return () => mq.removeEventListener("change", onChange)
+  }, [])
+
+  // Auto-avance sutil (se pausa con hover/foco y se detiene con reduced-motion)
+  useEffect(() => {
+    if (paused || reducedMotion) return
+    const timer = window.setInterval(next, 7500)
+    return () => window.clearInterval(timer)
+  }, [paused, reducedMotion, next])
 
   // Teclado: flechas cambian testimonio cuando el carrusel tiene foco
   useEffect(() => {

@@ -19,6 +19,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [email, setEmail] = useState("")
   const [selectedType, setSelectedType] = useState(PROJECT_TYPES[0])
   const [message, setMessage] = useState("")
+  const [website, setWebsite] = useState("") // Honeypot anti-spam
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const firstFieldRef = useRef<HTMLInputElement | null>(null)
@@ -62,6 +63,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
           email: email.trim(),
           projectType: selectedType,
           message: message.trim(),
+          website,
         }),
       })
 
@@ -122,7 +124,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
               Ponte en Contacto
             </span>
             <h3 id="contact-title" className="text-2xl sm:text-3xl font-heading font-semibold tracking-tight mt-0.5">
-              Contactar a Roger Infa Sanchez
+              Contactar a Roger Infa Sánchez
             </h3>
           </div>
           <button
@@ -155,6 +157,19 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Campo honeypot invisible para bots */}
+            <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+              <label htmlFor="contact-website">Sitio web</label>
+              <input
+                id="contact-website"
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+              />
+            </div>
             
             {/* Project / Opportunity Type Selection */}
             <div>

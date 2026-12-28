@@ -2,20 +2,22 @@ import { useEffect, useRef, useState } from "react"
 import { ArrowRight } from "lucide-react"
 import { projects } from "@/lib/data"
 import { useMagnetic } from "@/hooks/use-magnetic"
+import { useParallax } from "@/hooks/use-parallax"
 
 interface HeroSectionProps {
-  scrollY: number
+  onViewProject?: (projectId: string) => void
 }
 
 const SLIDE_DURATION = 6000
 
-export function HeroSection({ scrollY }: HeroSectionProps) {
+export function HeroSection({ onViewProject }: HeroSectionProps) {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   const nextMagnetic = useMagnetic<HTMLButtonElement>(0.3)
   const regionRef = useRef<HTMLElement | null>(null)
+  const parallaxRef = useParallax<HTMLDivElement>((y) => Math.min(y, window.innerHeight || 800) * 0.05)
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -45,7 +47,6 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
   }, [currentSlide, paused, reducedMotion])
 
   const activeProject = projects[currentSlide]
-  const parallaxY = reducedMotion ? 0 : Math.min(scrollY, typeof window !== "undefined" ? window.innerHeight : 800) * 0.05
 
   return (
     <section
@@ -63,10 +64,8 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
       
       {/* Background Images with subtle Parallax Motion (1:1 native resolution, sin scale blur) */}
       <div
-        className="absolute -inset-y-[4%] inset-x-0 z-0 pointer-events-none"
-        style={{
-          transform: `translate3d(0, ${parallaxY}px, 0)`,
-        }}
+        ref={parallaxRef}
+        className="absolute -inset-y-[4%] inset-x-0 z-0 pointer-events-none will-change-transform"
       >
         {projects.map((proj, idx) => (
           <div
@@ -80,7 +79,7 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
               src={proj.bgImage}
               alt=""
               fetchPriority={idx === 0 ? "high" : "auto"}
-              loading={idx <= 2 ? "eager" : "lazy"}
+              loading={idx === 0 ? "eager" : "lazy"}
               decoding="async"
               className="w-full h-full object-cover object-center"
             />
@@ -108,10 +107,10 @@ export function HeroSection({ scrollY }: HeroSectionProps) {
             onMouseLeave={nextMagnetic.onMouseLeave}
             onClick={(e) => {
               e.stopPropagation()
-              setCurrentSlide((prev) => (prev + 1) % projects.length)
+              onViewProject?.(activeProject.id)
             }}
             className="pointer-events-auto hidden sm:flex min-h-[44px] items-center gap-2 uppercase text-white/90 hover:text-white transition-colors duration-200 group cursor-pointer rounded-sm"
-            aria-label="Ver siguiente proyecto"
+            aria-label={`Ver detalles de ${activeProject.title}`}
           >
             <span>VER PROYECTO</span>
             <span className="inline-flex items-center justify-center size-5 rounded-md border border-white/30 text-[10px] group-hover:border-white group-hover:bg-white group-hover:text-black transition-all">

@@ -1,39 +1,25 @@
-import { useEffect, useState } from "react"
 import { useReveal } from "@/hooks/use-reveal"
+import { useParallax } from "@/hooks/use-parallax"
 import { Reveal } from "@/components/Reveal"
 import { MagneticText } from "@/components/MagneticText"
 
-interface IntroSectionProps {
-  scrollY: number
-}
-
-export function IntroSection({ scrollY }: IntroSectionProps) {
+export function IntroSection() {
   const { ref: headlineRef, isVisible: headlineVisible } = useReveal<HTMLHeadingElement>(0.4)
-  const [reducedMotion, setReducedMotion] = useState(false)
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
-    setReducedMotion(mq.matches)
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
-  }, [])
-
-  const parallaxY = reducedMotion ? 0 : (scrollY - 500) * 0.12
+  const parallaxRef = useParallax<HTMLDivElement>((y) => (y - 500) * 0.12)
 
   return (
     <section id="studio" className="relative bg-[#F4F4F0] text-black px-6 sm:px-12 md:px-16 py-24 md:py-32 overflow-hidden">
 
       {/* Subtle Parallax Global Background Layer */}
       <div
+        ref={parallaxRef}
         className="absolute inset-0 opacity-[0.06] pointer-events-none will-change-transform scale-110"
-        style={{
-          transform: `translate3d(0, ${parallaxY}px, 0)`,
-        }}
       >
         <img
-          src="/images/bg_global.png"
-          alt="Global background parallax"
+          src="/images/bg_global.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover"
         />
       </div>

@@ -44,7 +44,7 @@ export function Header({ menuOpen, onMenuOpen, onContactClick }: HeaderProps) {
         className={`pointer-events-auto shrink-0 text-lg sm:text-2xl font-mono font-bold tracking-widest uppercase hover:tracking-[0.2em] transition-[letter-spacing,color] duration-200 select-none rounded-sm ${
           isDarkSection ? "text-white drop-shadow-md" : "text-black"
         }`}
-        aria-label="Roger Infa Sanchez — inicio"
+        aria-label="Roger Infa Sánchez — inicio"
       >
         ROGER<span className="text-[#E54838]" aria-hidden="true">.</span>INFA
       </a>
