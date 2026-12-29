@@ -74,6 +74,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
       }
 
       setIsSubmitted(true)
+      window.dispatchEvent(new CustomEvent("mascot:celebrate"))
       toast.success("¡Mensaje enviado con éxito!", {
         description: "Gracias por escribir. Te responderé a la brevedad.",
       })
