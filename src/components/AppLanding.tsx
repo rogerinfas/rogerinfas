@@ -9,6 +9,7 @@ import { TestimonialsSection } from "@/components/sections/TestimonialsSection"
 import { CtaSection } from "@/components/sections/CtaSection"
 import { FooterSection } from "@/components/sections/FooterSection"
 import { ContactModal } from "@/components/ContactModal"
+import { MascotCompanion } from "@/components/MascotCompanion"
 import { Toaster } from "sonner"
 
 export function AppLanding() {
@@ -82,7 +83,11 @@ export function AppLanding() {
       </main>
 
       <ContactModal isOpen={contactModalOpen} onClose={() => setContactModalOpen(false)} />
-      <Toaster position="bottom-right" theme="dark" />
+      <MascotCompanion
+        hidden={menuOpen || contactModalOpen}
+        onContactClick={() => setContactModalOpen(true)}
+      />
+      <Toaster position="bottom-left" theme="dark" />
 
     </div>
   )
