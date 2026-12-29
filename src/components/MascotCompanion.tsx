@@ -39,6 +39,9 @@ export function MascotCompanion({ hidden = false, onContactClick }: MascotCompan
   const [dialogue, setDialogue] = useState<Dialogue | null>(null)
   const [clickCount, setClickCount] = useState(0)
 
+  const hiddenRef = useRef(hidden)
+  hiddenRef.current = hidden
+
   const dialogueTimerRef = useRef<number | null>(null)
   const lastSectionRef = useRef<SectionId | null>(null)
   const showDialogueRef = useRef<(d: Dialogue, duration?: number) => void>(() => {})
@@ -373,7 +376,7 @@ export function MascotCompanion({ hidden = false, onContactClick }: MascotCompan
         if (disposed) return
         rafId = window.requestAnimationFrame(tick)
 
-        if (document.hidden) {
+        if (document.hidden || hiddenRef.current) {
           lastTime = now
           return
         }
@@ -617,14 +620,18 @@ export function MascotCompanion({ hidden = false, onContactClick }: MascotCompan
     showDialogue({ text: "¡Wuju!" }, 2200)
   }
 
-  if (hidden) return null
-
   if (minimized) {
     return (
-      <div className="fixed bottom-5 right-5 z-30">
+      <div
+        aria-hidden={hidden}
+        className={`fixed bottom-5 right-5 z-30 transition-opacity duration-200 ${
+          hidden ? "opacity-0 pointer-events-none invisible" : "opacity-100"
+        }`}
+      >
         <button
           type="button"
           onClick={() => setMinimized(false)}
+          tabIndex={hidden ? -1 : 0}
           aria-label="Mostrar compañero 3D"
           className={`flex items-center gap-2 rounded-full border px-3 py-2 font-mono text-[11px] shadow-lg backdrop-blur-md transition-all hover:scale-105 cursor-pointer ${
             isDarkBg
@@ -645,8 +652,9 @@ export function MascotCompanion({ hidden = false, onContactClick }: MascotCompan
 
   return (
     <div
-      className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 flex flex-col items-end pointer-events-none transition-opacity duration-500 ${
-        ready ? "opacity-100" : "opacity-0"
+      aria-hidden={hidden}
+      className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 flex flex-col items-end pointer-events-none transition-opacity duration-300 ${
+        ready && !hidden ? "opacity-100" : "opacity-0 invisible"
       }`}
     >
       {/* Globo de diálogo contextual */}
@@ -681,10 +689,11 @@ export function MascotCompanion({ hidden = false, onContactClick }: MascotCompan
       )}
 
       {/* Contenedor del robot 3D */}
-      <div className="group relative pointer-events-auto">
+      <div className={`group relative ${hidden ? "pointer-events-none" : "pointer-events-auto"}`}>
         <button
           type="button"
           onClick={() => setMinimized(true)}
+          tabIndex={hidden ? -1 : 0}
           aria-label="Minimizar compañero 3D"
           className={`absolute -top-1 right-0 z-10 flex size-6 items-center justify-center rounded-full border opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 cursor-pointer ${
             isDarkBg
@@ -697,7 +706,7 @@ export function MascotCompanion({ hidden = false, onContactClick }: MascotCompan
 
         <div
           role="button"
-          tabIndex={0}
+          tabIndex={hidden ? -1 : 0}
           onClick={handleMascotClick}
           onDoubleClick={handleMascotDoubleClick}
           onPointerEnter={() => triggerHoverRef.current?.(true)}
